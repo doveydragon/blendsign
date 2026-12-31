@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "build:protected": "npm ci --prefix protection --ignore-scripts --no-audit --no-fund && node protection/release.cjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
