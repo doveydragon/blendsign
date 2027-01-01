@@ -1,4 +1,5 @@
 const { transformJavaScriptWithBlaShield } = require('bla-agents')
+const { minify } = require('terser')
 const { Script } = require('node:vm')
 const { gzipSync } = require('node:zlib')
 
@@ -8,9 +9,9 @@ module.exports = class ProtectRoutes {
     const name = 'ProtectRoutes'
     const { Compilation, sources } = compiler.webpack
     compiler.hooks.thisCompilation.tap(name, compilation => {
-      compilation.hooks.processAssets.tap({
+      compilation.hooks.processAssets.tapPromise({
         name, stage: Compilation.PROCESS_ASSETS_STAGE_OPTIMIZE_SIZE + 10
-      }, () => {
+      }, async () => {
         let count = 0
         for (const asset of compilation.getAssets()) {
           const file = asset.name
@@ -22,10 +23,11 @@ module.exports = class ProtectRoutes {
             enableRuntimeShield: false, llmDirectives: false, sourceType: 'script'
           })
           // Isolate generated names across independently loaded routes.
-          const output = ';(function(){\n' + result.code + '\n}).call(self);'
+          const wrapped = ';(function(){\n' + result.code + '\n}).call(self);'
+          const { code: output } = await minify(wrapped, { compress: false, mangle: true, keep_fnames: true, keep_classnames: true })
           new Script(output, {filename: file})
           const extra = gzipSync(output).length - gzipSync(input).length
-          if (extra > 32768) throw new Error('BLA overhead exceeds 32 KiB compressed: ' + file)
+          if (extra > 32768) throw new Error('BLA overhead ' + extra + ' exceeds 32 KiB compressed: ' + file)
           compilation.updateAsset(file, new sources.RawSource(output))
           console.log('[BLA]', file, extra, 'additional gzip bytes')
           count++
@@ -35,3 +37,4 @@ module.exports = class ProtectRoutes {
     })
   }
 }
+

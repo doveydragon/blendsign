@@ -1,5 +1,7 @@
 {
   "dependencies": {
-    "bla-agents": "3.15.1"
+    "bla-agents": "3.15.1",
+    "terser": "5.51.4"
   }
 }
+

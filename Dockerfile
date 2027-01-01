@@ -9,7 +9,7 @@ FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npx prisma generate
-RUN npm run build
+RUN npm run build:protected
 
 FROM base AS runner
 ENV NODE_ENV=production
